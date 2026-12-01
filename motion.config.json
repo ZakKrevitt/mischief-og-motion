@@ -1,0 +1,15 @@
+{
+  "defaults": {
+    "prompt": "Subtle slow push in, soft light shifts across the scene, steady camera",
+    "duration": 3,
+    "resolution": "480p",
+    "loop": "crossfade",
+    "outDir": "media/motion"
+  },
+  "images": [
+    {
+      "src": "samples/wanderer.png",
+      "prompt": "Slow steady push in toward the structure; the robot's cape and the cloth banners flutter in the wind, fine sand drifts across the ridge, the camera stays level."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Copy to .github/workflows/motion.yml to make loops in CI.
+# It only pays when an image, prompt or setting changed: motion-cache.json is committed,
+# so every other run is a cache hit. Without the secret, the step keeps the stills and passes.
+name: motion
+on:
+  push:
+    branches: [main]
+    paths: ["content/**", "samples/**", "motion.config.json"]
+permissions:
+  contents: write
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run motion
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      - name: Commit new loops
+        run: |
+          git config user.name "motion-bot"
+          git config user.email "motion-bot@users.noreply.github.com"
+          git add motion-cache.json media/motion
+          if ! git diff --cached --quiet; then git commit -m "Add motion loops"; git push; fi
