@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "entries": {
+    "fe8d3d86244e06c3": {
+      "key": "fe8d3d86244e06c3",
+      "name": "wanderer",
+      "src": "samples/wanderer.png",
+      "prompt": "Slow steady push in toward the structure; the robot's cape and the cloth banners flutter in the wind, fine sand drifts across the ridge, the camera stays level.",
+      "duration": 3,
+      "resolution": "480p",
+      "loop": "crossfade",
+      "state": "completed",
+      "model": "tbc/mischief-1",
+      "estimatedCostUsd": 0.015,
+      "at": "2026-12-01T06:48:25.808Z",
+      "jobId": "gen-vid-1796107706-Rs8cBCtLpLNmWenzcymN",
+      "costUsd": 0.015,
+      "mp4": "media/motion/wanderer.mp4",
+      "gif": "media/motion/wanderer.gif",
+      "wallTimeS": 21.2
+    }
+  }
+}
