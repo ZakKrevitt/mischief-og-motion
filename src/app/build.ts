@@ -98,11 +98,19 @@ export async function build(opts: BuildOptions): Promise<BuildReport> {
   type Work = { target: Target; key: string; entry?: Entry };
   const toMake: Work[] = [];
   const toResume: Work[] = [];
-  const live = new Map<string, Target>();
+  const keyOf = new Map<Target, string>();
+  const firstFor = new Map<string, Target>();
 
   for (const target of targets) {
     const key = cacheKey(await readFile(at(target.src)), target);
-    live.set(key, target);
+    keyOf.set(target, key);
+    // Two targets with the same image bytes and settings are one clip: make it once and share it.
+    const first = firstFor.get(key);
+    if (first) {
+      log(`  same ${target.name}: same image and settings as ${first.name}, shares its clip`);
+      continue;
+    }
+    firstFor.set(key, target);
     const entry = cache.entries[key];
     if (entry?.state === "completed") {
       if (entry.mp4 && existsSync(at(entry.mp4)) && entry.gif && existsSync(at(entry.gif))) report.cached.push(target.name);
@@ -119,7 +127,8 @@ export async function build(opts: BuildOptions): Promise<BuildReport> {
 
   const each = (t: Target) => estimateCostUsd(t.duration, t.resolution);
   report.plannedUsd = round(toMake.reduce((s, w) => s + each(w.target), 0));
-  log(`${targets.length} image${targets.length === 1 ? "" : "s"}: ${report.cached.length} cached, ${toResume.length} to resume, ${toMake.length} new (about ${usd(report.plannedUsd)}).`);
+  const shared = targets.length - firstFor.size;
+  log(`${targets.length} image${targets.length === 1 ? "" : "s"}${shared ? ` (${shared} sharing a clip)` : ""}: ${report.cached.length} cached, ${toResume.length} to resume, ${toMake.length} new (about ${usd(report.plannedUsd)}).`);
   for (const w of toMake) log(`  new  ${w.target.name}  ${w.target.duration} s ${w.target.resolution} ${w.target.loop}  ${usd(each(w.target))}  "${w.target.prompt}"`);
 
   if (opts.dryRun) {
@@ -251,6 +260,9 @@ export async function build(opts: BuildOptions): Promise<BuildReport> {
 
   report.spentUsd = round(Object.entries(cache.entries).reduce((s, [k, e]) => s + (spentUsd(e) ?? 0) - (before.get(k) ?? 0), 0));
   report.totalUsd = totalSpent(cache);
-  await writeSnippets(join(root, outDir, "snippets.md"), targets.map((t) => ({ target: t, entry: Object.values(cache.entries).find((e) => e.name === t.name && e.state === "completed" && live.get(e.key) === t) })), outDir);
+  await writeSnippets(join(root, outDir, "snippets.md"), targets.map((t) => {
+    const e = cache.entries[keyOf.get(t)!];
+    return { target: t, entry: e?.state === "completed" ? e : undefined };
+  }), outDir);
   return report;
 }
