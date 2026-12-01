@@ -2,7 +2,9 @@
 
 A build step that turns README and blog hero images into 3 second motion loops with [tbc/mischief-1](https://openrouter.ai/tbc/mischief-1) on OpenRouter. Each image becomes a seamless MP4, a GIF under 5 MB and a poster frame. Results are cached by the image bytes, prompt and settings in a committed file, so a rebuild, a teammate or CI only pays when an image changes.
 
-<!-- DEMO: the paid demo run adds media/motion/wanderer.gif here, with its real cost and wall time. -->
+![The sample hero image as a 3 second crossfade loop](media/motion/wanderer.gif)
+
+The sample above, `samples/wanderer.png`, made in one run: $0.015 and 21.2 s for the clip, then ffmpeg for the loop, GIF and poster. Its prompt is in `motion.config.json`.
 
 One clip is $0.015 (3 s at 480p). A blog with 40 posts costs $0.60 once, then only new posts.
 
@@ -40,10 +42,11 @@ Needs Node 20.12 or newer and ffmpeg.
 git clone https://github.com/ZakKrevitt/mischief-og-motion && cd mischief-og-motion
 npm install
 cp .env.example .env              # then paste your key from openrouter.ai/settings/keys
-npm run make-still -- samples/wanderer   # the sample hero image, one image call, about $0.14
 npm run motion -- --dry-run       # what would be made and what it costs; sends nothing
-npm run motion                    # about $0.015
+npm run motion                    # free on a fresh clone: the sample is already in motion-cache.json
 ```
+
+The sample image and its clip are committed, so the run above finds them in the cache and pays nothing. To see a paid run, change that prompt or add your own image to `motion.config.json`: one 3 s 480p clip is $0.015. `npm run make-still -- samples/<name>` makes a new start image from `samples/<name>.still.txt` (one image call, about $0.14) and skips a file that already exists.
 
 Then commit `motion-cache.json` and `media/motion/`. The next `npm run motion` is free.
 
