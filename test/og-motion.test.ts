@@ -134,6 +134,26 @@ test("a build makes each clip once, records its cost, and a second build pays no
   assert.equal(second.totalUsd, 0.03);
 });
 
+test("two images with the same bytes and settings pay for one clip and both get its snippet", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ogm-"));
+  mkdirSync(join(root, "img"));
+  const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7]);
+  writeFileSync(join(root, "img", "a.png"), bytes);
+  writeFileSync(join(root, "img", "b.png"), bytes);
+  const config: Config = { images: [{ src: "img/a.png" }, { src: "img/b.png" }] };
+  const calls = fakeOpenRouter();
+  const first = await run(root, config);
+  assert.equal(posts(calls), 1, "one submit for one clip");
+  assert.equal(first.spentUsd, 0.015);
+  const snippets = readFileSync(join(root, "media/motion/snippets.md"), "utf8");
+  assert.match(snippets, /## a\n/);
+  assert.match(snippets, /## b\n/);
+  assert.doesNotMatch(snippets, /Still \(no loop yet\)/);
+  const again = fakeOpenRouter();
+  await run(root, config);
+  assert.equal(again.length, 0);
+});
+
 test("changing a prompt makes only that image again", async () => {
   const { root, config } = project(["hero.png", "card.png"]);
   fakeOpenRouter();
