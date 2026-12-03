@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { MISCHIEF_MODEL } from "../mischief.ts";
 import type { LoopMode } from "./media.ts";
 
@@ -69,12 +70,20 @@ export async function loadCache(file: string): Promise<Cache> {
 }
 
 let saves = 0;
+const writing = new Map<string, Promise<void>>();
 /** Writes through a temp file, so a crash never leaves half a cache. Keys are sorted to keep diffs small. */
 export async function saveCache(file: string, cache: Cache): Promise<void> {
+  file = resolve(file);
   const sorted: Cache = { version: 1, entries: Object.fromEntries(Object.entries(cache.entries).sort(([a], [b]) => a.localeCompare(b))) };
   const tmp = `${file}.${process.pid}-${++saves}.tmp`;
-  await writeFile(tmp, JSON.stringify(sorted, null, 2) + "\n");
-  await rename(tmp, file);
+  const snapshot = JSON.stringify(sorted, null, 2) + "\n";
+  const pending = (writing.get(file) ?? Promise.resolve()).catch(() => {}).then(async () => {
+    await writeFile(tmp, snapshot);
+    await rename(tmp, file);
+  });
+  writing.set(file, pending);
+  try { await pending; }
+  finally { if (writing.get(file) === pending) writing.delete(file); }
 }
 
 /** What an entry has cost or may have cost. null means it may have cost money but nobody reported how much. */

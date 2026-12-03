@@ -8,11 +8,17 @@ on:
     paths: ["content/**", "samples/**", "motion.config.json"]
 permissions:
   contents: write
+concurrency:
+  group: motion-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   motion:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A queued run needs the cache committed by the preceding run, not its trigger SHA.
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
