@@ -38,7 +38,7 @@ export interface Target extends Settings {
 }
 
 export async function loadConfig(file: string): Promise<Config> {
-  if (!existsSync(file)) throw new Error(`No ${file}. Copy motion.config.example.json to ${file} and list your images.`);
+  if (!existsSync(file)) throw new Error(`No ${file}. Use the shipped motion.config.json as a starting point for ${file} and list your images.`);
   return JSON.parse(await readFile(file, "utf8")) as Config;
 }
 
